@@ -28,15 +28,43 @@ chmod +x setup.sh
 ./setup.sh
 ```
 
-A browser window will open for Google sign-in during setup. After that, `~/GoogleDrive` auto-mounts on every login.
+## Creating Your Own Google API Client ID (Recommended)
 
-## What it does
+rclone ships with a shared internal key, but creating your own takes 2 minutes and avoids shared rate limits:
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com)
+2. Create a new project (e.g. **rclone-gdrive**)
+3. **APIs & Services → Enable APIs & Services** → search **Google Drive API** → Enable
+4. **APIs & Services → Credentials → Create Credentials → OAuth client ID**
+5. Application type: **Desktop app** → name it anything → Create
+6. Copy the **Client ID** and **Client Secret** shown
+
+When rclone asks during setup:
+
+```
+client_id> paste-your-client-id-here
+client_secret> paste-your-client-secret-here
+```
+
+### rclone Config Prompts Explained
+
+| Prompt | What to do |
+|--------|-----------|
+| `client_id` | Paste your Client ID from Google Cloud Console (or leave blank for shared key) |
+| `client_secret` | Paste your Client Secret from Google Cloud Console (or leave blank) |
+| `scope` | Choose **1** — full access |
+| `service_account_file` | **Leave blank** — this is for server-to-server auth, not personal use |
+| `Configure as Shared Drive?` | No, unless you specifically need a Team Drive |
+
+After the prompts a browser window opens for Google sign-in. Once authorized, rclone stores the OAuth token locally — you won't need to re-authenticate unless you revoke access.
+
+## What the Script Does
 
 1. Installs `rclone` and `fuse3` via apt
-2. Walks you through Google Drive OAuth (browser-based, no API keys needed)
+2. Walks you through Google Drive OAuth (browser-based)
 3. Creates `~/GoogleDrive` as the mount point
 4. Installs a **systemd user service** that auto-mounts on login
-5. Grants access to installed Flatpak apps (OBS, GIMP, Kdenlive, VLC, Inkscape)
+5. Grants filesystem access to installed Flatpak apps (OBS, GIMP, Kdenlive, VLC, Inkscape)
 
 ## Flatpak Access
 
@@ -73,7 +101,7 @@ rclone config reconnect gdrive:
 
 ## Cache
 
-Files are cached locally in `~/.cache/rclone/` (up to 2GB by default) using `--vfs-cache-mode full`. This ensures writes work correctly — apps that open-then-write (like video editors) need full caching to function properly.
+Files are cached locally in `~/.cache/rclone/` (up to 2GB by default) using `--vfs-cache-mode full`. This ensures writes work correctly — apps that open-then-write (like video editors and OBS) need full caching since Google Drive's API isn't seekable like a real filesystem.
 
 To change the cache size, edit the `CACHE_SIZE` variable in `setup.sh` before running.
 
